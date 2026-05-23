@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniPlanner - Analytics</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --bg-pure-black: #070708; --panel-black: #0b0c0e; --card-black: #111215; --border-line: #1b1d22; --orange-neon: #ff5500; --text-white: #ffffff; --text-muted: #626770; --c-green: #10b981; --c-orange: #f59e0b; --c-red: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-pure-black) !important; color: var(--text-white); min-height: 100vh; overflow: hidden; }
+        .app-container { display: flex; width: 100vw; height: 100vh; background-color: var(--bg-pure-black); }
+        
+        /* SIDEBAR - DESIGN ASAL DIKEKALKAN */
+        .sidebar { width: 240px; background-color: var(--panel-black); border-right: 1px solid var(--border-line); padding: 2.5rem 1.2rem; display: flex; flex-direction: column; height: 100vh; }
+        .sidebar .brand-title { font-size: 1.4rem; font-weight: 700; color: var(--orange-neon); margin-bottom: 3rem; padding-left: 0.5rem; }
+        .sidebar-menu { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .sidebar-menu li a { display: flex; align-items: center; padding: 12px; color: var(--text-muted); text-decoration: none; border-radius: 6px; font-size: 0.85rem; font-weight: 500; border: 1px solid transparent; }
+        .sidebar-menu li a i { margin-right: 12px; width: 16px; font-size: 1rem; }
+        .sidebar-menu li a.active_page { color: #fff !important; background-color: rgba(255, 85, 0, 0.12) !important; border: 1px solid rgba(255, 85, 0, 0.35) !important; }
+
+        .main-content { flex: 1; height: 100vh; overflow-y: auto; padding: 2.5rem 3rem; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .analytics-top-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .analytics-card { background-color: var(--card-black); border: 1px solid var(--border-line); border-radius: 8px; padding: 1.2rem; }
+        .analytics-card p { color: var(--text-muted); font-size: 0.75rem; font-weight: 500; }
+        .analytics-card h3 { font-size: 1.8rem; font-weight: 600; margin-top: 0.2rem; color: #fff; }
+        .chart-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem; }
+        .chart-box { background-color: var(--card-black); border: 1px solid var(--border-line); border-radius: 10px; padding: 1.5rem; }
+        .chart-container-rect { position: relative; height: 220px; width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="brand-title">UniPlanner</div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+                <li><a href="tasks.html"><i class="fa-solid fa-list-check"></i> Tasks</a></li>
+                <li><a href="schedule.html"><i class="fa-solid fa-calendar-days"></i> Schedule</a></li>
+                <li><a href="chart.html" class="active_page"><i class="fa-solid fa-chart-simple"></i> Analytics</a></li>
+                <li><a href="index.html" style="margin-top: auto;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div><h2>Analytics</h2><p>Track your productivity performance.</p></div>
+            </div>
+
+            <div class="analytics-top-grid">
+                <div class="analytics-card"><p>Tasks Completed</p><h3 id="stat-completed">0</h3></div>
+                <div class="analytics-card"><p>Success Rate</p><h3 id="stat-rate">0%</h3></div>
+                <div class="analytics-card"><p>Pending Tasks</p><h3 id="stat-pending">0</h3></div>
+                <div class="analytics-card"><p>Total Tasks</p><h3 id="stat-total">0</h3></div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-box">
+                    <h4>Task Distribution</h4>
+                    <div class="chart-container-rect"><canvas id="lineChart"></canvas></div>
+                </div>
+                <div class="chart-box">
+                    <h4>Status Breakdown</h4>
+                    <div class="chart-container-rect"><canvas id="barChart"></canvas></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Ambil data dari LocalStorage
+        const tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.status === 'completed').length;
+        const pending = total - completed;
+        const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        // Update UI Angka
+        document.getElementById('stat-completed').innerText = completed;
+        document.getElementById('stat-rate').innerText = rate + '%';
+        document.getElementById('stat-pending').innerText = pending;
+        document.getElementById('stat-total').innerText = total;
+
+        // Graf 1: Garisan
+        new Chart(document.getElementById('lineChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: ['Total', 'Pending', 'Completed'], datasets: [{ data: [total, pending, completed], borderColor: '#ff5500', backgroundColor: 'rgba(255, 85, 0, 0.08)', fill: true, tension: 0.4 }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // Graf 2: Tiang
+        new Chart(document.getElementById('barChart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: ['Pending', 'Completed'], datasets: [{ data: [pending, completed], backgroundColor: ['#ef4444', '#10b981'], borderRadius: 4 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        // Refresh auto bila kembali ke tab
+        window.addEventListener('focus', () => location.reload());
+    </script>
+</body>
+</html>

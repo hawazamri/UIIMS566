@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniPlanner - Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-pure-black: #070708;
+            --panel-black: #0b0c0e;
+            --card-black: #111215;
+            --border-line: #1b1d22;
+            --orange-neon: #ff5500;
+            --text-white: #ffffff;
+            --text-muted: #626770;
+            --c-green: #10b981;
+            --c-orange: #f59e0b;
+            --c-red: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-pure-black); color: var(--text-white); min-height: 100vh; }
+        .app-container { display: flex; width: 100vw; height: 100vh; background-color: var(--bg-pure-black); }
+
+        /* SIDEBAR */
+        .sidebar { width: 240px; background-color: var(--panel-black); border-right: 1px solid var(--border-line); padding: 2.5rem 1.2rem; display: flex; flex-direction: column; }
+        .sidebar .brand-title { font-size: 1.4rem; font-weight: 700; color: var(--orange-neon); margin-bottom: 3rem; padding-left: 0.5rem; }
+        .sidebar-menu { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .sidebar-menu li a { display: flex; align-items: center; padding: 12px; color: var(--text-muted); text-decoration: none; border-radius: 6px; font-size: 0.85rem; font-weight: 500; }
+        .sidebar-menu li a i { margin-right: 12px; width: 16px; }
+        .sidebar-menu li a.active_page { color: #fff; background-color: rgba(255, 85, 0, 0.12); border: 1px solid rgba(255, 85, 0, 0.35); }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; padding: 2.5rem 3rem; overflow-y: auto; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .btn-header-add { background: var(--orange-neon); color: #fff; border: none; padding: 10px 16px; font-size: 0.8rem; font-weight: 600; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+        /* STATS GRID */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background-color: var(--card-black); border: 1px solid var(--border-line); border-radius: 8px; padding: 1.2rem; display: flex; align-items: center; gap: 1rem; }
+        .stat-icon { color: var(--orange-neon); font-size: 1.3rem; background: rgba(255, 85, 0, 0.08); padding: 10px; border-radius: 6px; }
+        .stat-info h3 { font-size: 1.6rem; font-weight: 600; }
+        .stat-info p { color: var(--text-muted); font-size: 0.75rem; }
+
+        /* End note */
+        .dashboard-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem; }
+        .dashboard-box { background-color: var(--card-black); border: 1px solid var(--border-line); border-radius: 10px; padding: 1.5rem; }
+        .task-list { display: flex; flex-direction: column; gap: 0.6rem; }
+        .task-item { display: flex; align-items: center; justify-content: space-between; background-color: rgba(7, 7, 8, 0.3); border: 1px solid var(--border-line); padding: 1rem; border-radius: 6px; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+        .status-badge.pending { color: var(--c-red); background: rgba(239, 68, 68, 0.1); }
+        .status-badge.completed { color: var(--c-green); background: rgba(16, 185, 129, 0.1); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="brand-title">UniPlanner</div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html" class="active_page"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+                <li><a href="tasks.html"><i class="fa-solid fa-list-check"></i> Tasks</a></li>
+                <li><a href="schedule.html"><i class="fa-solid fa-calendar-days"></i> Schedule</a></li>
+                <li><a href="analytics.html"><i class="fa-solid fa-chart-simple"></i> Analytics</a></li>
+                <li><a href="index.html" style="margin-top: auto;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div><h2>Hi Student!</h2></div>
+                <button class="btn-header-add" onclick="window.location.href='tasks.html'"><i class="fa-solid fa-plus"></i> Add Task</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-folder"></i></div><div class="stat-info"><h3 id="total-tasks-count">0</h3><p>Total Tasks</p></div></div>
+                <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div><div class="stat-info"><h3 id="completed-count">0</h3><p>Completed</p></div></div>
+                <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-clock"></i></div><div class="stat-info"><h3 id="pending-count">0</h3><p>Pending</p></div></div>
+                <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-calendar-day"></i></div><div class="stat-info"><h3 id="schedule-today-count">0</h3><p>Schedule Today</p></div></div>
+            </div>
+
+            <div class="dashboard-layout">
+                <div class="dashboard-box">
+                    <h3>Recent Tasks</h3>
+                    <div class="task-list" id="recent-tasks-list"></div>
+                </div>
+                <div class="dashboard-box">
+                    <h3>Task Overview</h3>
+                    <div style="height: 200px;"><canvas id="donutChart"></canvas></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+            
+            // 1. Update Statistik
+            document.getElementById('total-tasks-count').innerText = tasks.length;
+            document.getElementById('completed-count').innerText = tasks.filter(t => t.status === 'completed').length;
+            document.getElementById('pending-count').innerText = tasks.filter(t => t.status === 'pending').length;
+            document.getElementById('schedule-today-count').innerText = tasks.filter(t => t.date === new Date().toLocaleDateString()).length;
+
+            // 2. Display Recent Tasks
+            const taskList = document.getElementById('recent-tasks-list');
+            taskList.innerHTML = tasks.slice(-4).reverse().map(t => `
+                <div class="task-item">
+                    <span>${t.title}</span>
+                    <span class="status-badge ${t.status}">${t.status}</span>
+                </div>
+            `).join('');
+
+            // 3. Chart
+            new Chart(document.getElementById('donutChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Pending'],
+                    datasets: [{ data: [tasks.filter(t=>t.status==='completed').length, tasks.filter(t=>t.status==='pending').length], backgroundColor: ['#10b981', '#ef4444'] }]
+                },
+                options: { plugins: { legend: { position: 'right', labels: { color: '#fff' } } } }
+            });
+        });
+    </script>
+</body>
+</html>
